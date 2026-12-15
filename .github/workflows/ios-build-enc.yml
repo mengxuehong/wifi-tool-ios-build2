@@ -29,9 +29,8 @@ jobs:
           cd ios
           xcodebuild -project WiFiDirectIperf.xcodeproj \
             -target WiFiDirectIperf \
-            -configuration Release \
+            -configuration Release SYMROOT=build \
             -sdk iphoneos \
-            -derivedDataPath build \
             CODE_SIGNING_ALLOWED=NO \
             CODE_SIGN_IDENTITY="" \
             CODE_SIGNING_REQUIRED=NO \
@@ -42,7 +41,7 @@ jobs:
         run: |
           cd ios
           mkdir -p Payload
-          cp -r build/Build/Products/Release-iphoneos/WiFiDirectIperf.app Payload/
+          cp -r build/Release-iphoneos/WiFiDirectIperf.app Payload/
           zip -qry WiFiDirectIperf-unsigned.ipa Payload
           ls -la WiFiDirectIperf-unsigned.ipa
 
