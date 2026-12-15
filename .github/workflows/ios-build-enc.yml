@@ -27,6 +27,7 @@ jobs:
       - name: 编译(未签名, iPhone arm64)
         run: |
           cd ios
+          set -o pipefail
           xcodebuild -project WiFiDirectIperf.xcodeproj \
             -target WiFiDirectIperf \
             -configuration Release SYMROOT=build \
