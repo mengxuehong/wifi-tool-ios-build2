@@ -36,7 +36,10 @@ jobs:
             CODE_SIGN_IDENTITY="" \
             CODE_SIGNING_REQUIRED=NO \
             AD_HOC_CODE_SIGNING_ALLOWED=YES \
-            build 2>&1 | tail -30
+            build > build_full.log 2>&1 || true
+          echo "===== 错误行 ====="
+          grep -E ": error|: fatal error|note: |BUILD (SUCCEEDED|FAILED)" build_full.log | grep -v "warning:" | head -40 || true
+          if grep -q "BUILD FAILED" build_full.log; then exit 1; fi
 
       - name: 打包IPA
         run: |
