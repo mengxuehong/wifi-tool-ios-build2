@@ -1,0 +1,54 @@
+name: ios-build
+on:
+  workflow_dispatch:
+
+jobs:
+  build:
+    runs-on: macos-14
+    steps:
+      - uses: actions/checkout@v4
+
+      - name: 解密源码包
+        env:
+          SRC_KEY: ${{ secrets.IOS_SRC_KEY }}
+        run: |
+          test -n "$SRC_KEY" || { echo "✘ 缺 secret IOS_SRC_KEY"; exit 1; }
+          openssl enc -d -aes-256-cbc -pbkdf2 -in ios_src.tar.gz.enc \
+            -out ios_src.tar.gz -pass env:SRC_KEY
+          tar -xzf ios_src.tar.gz
+          ls ios
+
+      - name: 安装 xcodegen
+        run: brew install xcodegen
+
+      - name: 生成 Xcode 工程
+        run: cd ios && xcodegen generate
+
+      - name: 编译(未签名, iPhone arm64)
+        run: |
+          cd ios
+          xcodebuild -project WiFiDirectIperf.xcodeproj \
+            -target WiFiDirectIperf \
+            -configuration Release \
+            -sdk iphoneos \
+            -derivedDataPath build \
+            CODE_SIGNING_ALLOWED=NO \
+            CODE_SIGN_IDENTITY="" \
+            CODE_SIGNING_REQUIRED=NO \
+            AD_HOC_CODE_SIGNING_ALLOWED=YES \
+            build 2>&1 | tail -30
+
+      - name: 打包IPA
+        run: |
+          cd ios
+          mkdir -p Payload
+          cp -r build/Build/Products/Release-iphoneos/WiFiDirectIperf.app Payload/
+          zip -qry WiFiDirectIperf-unsigned.ipa Payload
+          ls -la WiFiDirectIperf-unsigned.ipa
+
+      - name: 上传artifact(保留30天)
+        uses: actions/upload-artifact@v4
+        with:
+          name: WiFiDirectIperf-unsigned-ipa
+          path: ios/WiFiDirectIperf-unsigned.ipa
+          retention-days: 30
