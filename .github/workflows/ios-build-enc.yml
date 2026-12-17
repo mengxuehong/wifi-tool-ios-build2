@@ -41,6 +41,14 @@ jobs:
           grep -E ": error|: fatal error|note: |BUILD (SUCCEEDED|FAILED)" build_full.log | grep -v "warning:" | head -40 || true
           if grep -q "BUILD FAILED" build_full.log; then exit 1; fi
 
+      - name: 失败时上传完整编译日志
+        if: failure()
+        uses: actions/upload-artifact@v4
+        with:
+          name: build_full_log
+          path: ios/build_full.log
+          retention-days: 7
+
       - name: 打包IPA
         run: |
           cd ios
